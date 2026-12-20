@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="tohatv_playlist_secure.xml" />
+    <exclude domain="sharedpref" path="tohatv_favorites.xml" />
+    <exclude domain="file" path="playlist_cache.json" />
+</full-backup-content>
