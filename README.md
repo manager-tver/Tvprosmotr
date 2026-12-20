@@ -30,7 +30,9 @@ chmod +x gradlew
 
 `app/build/outputs/apk/debug/TohaTV-debug.apk`
 
-В GitHub Actions (вкладка **Actions**) APK публикуется как артефакт `TohaTV-apk`.
+Готовый APK: [TohaTV-1.0.0-debug.apk](https://github.com/manager-tver/Tvprosmotr/releases/download/v1.0.0/TohaTV-1.0.0-debug.apk)
+
+В GitHub Actions (вкладка **Actions**) тот же файл публикуется как артефакт `TohaTV-apk`.
 
 Установка: на телефоне разрешите установку из неизвестного источника для файлового менеджера, откройте APK. Сборка debug подписана стандартным debug-ключом Android (keystore проекта в репозиторий не добавляется).
 
