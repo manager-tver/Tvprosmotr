@@ -6,17 +6,9 @@ import ru.tohavpn.tohatv.data.PlaylistRepository
 import ru.tohavpn.tohatv.data.SecurePlaylistStore
 
 class TohaTvApp : Application() {
-    lateinit var playlistStore: SecurePlaylistStore
-        private set
-    lateinit var favoritesStore: FavoritesStore
-        private set
-    lateinit var repository: PlaylistRepository
-        private set
-
-    override fun onCreate() {
-        super.onCreate()
-        playlistStore = SecurePlaylistStore(this)
-        favoritesStore = FavoritesStore(this)
-        repository = PlaylistRepository(playlistStore, filesDir)
+    val playlistStore: SecurePlaylistStore by lazy { SecurePlaylistStore(this) }
+    val favoritesStore: FavoritesStore by lazy { FavoritesStore(this) }
+    val repository: PlaylistRepository by lazy {
+        PlaylistRepository(playlistStore, filesDir)
     }
 }

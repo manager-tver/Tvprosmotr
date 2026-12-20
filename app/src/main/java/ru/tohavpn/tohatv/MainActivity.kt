@@ -13,7 +13,11 @@ import ru.tohavpn.tohatv.ui.theme.TohaTvTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        try {
+            enableEdgeToEdge()
+        } catch (_: Throwable) {
+            // Some OEM skins reject edge-to-edge; the app must still open.
+        }
         setContent {
             TohaTvTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {

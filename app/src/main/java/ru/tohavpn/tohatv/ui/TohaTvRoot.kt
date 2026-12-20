@@ -13,7 +13,15 @@ import ru.tohavpn.tohatv.ui.setup.SetupScreen
 @Composable
 fun TohaTvRoot() {
     val app = LocalContext.current.applicationContext as TohaTvApp
-    var hasPlaylist by rememberSaveable { mutableStateOf(app.repository.hasUrl()) }
+    var hasPlaylist by rememberSaveable {
+        mutableStateOf(
+            try {
+                app.repository.hasUrl()
+            } catch (_: Throwable) {
+                false
+            },
+        )
+    }
 
     if (hasPlaylist) {
         ChannelListScreen(onChangePlaylist = { hasPlaylist = false })

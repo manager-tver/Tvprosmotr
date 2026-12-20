@@ -59,6 +59,7 @@ import coil.compose.AsyncImage
 import ru.tohavpn.tohatv.TohaTvApp
 import ru.tohavpn.tohatv.data.PlaybackSession
 import ru.tohavpn.tohatv.data.model.Channel
+import ru.tohavpn.tohatv.ui.branding.TohaVpnCredit
 import ru.tohavpn.tohatv.ui.player.PlayerActivity
 import ru.tohavpn.tohatv.ui.theme.Navy
 import ru.tohavpn.tohatv.ui.theme.TextSecondary
@@ -77,6 +78,14 @@ fun ChannelListScreen(onChangePlaylist: () -> Unit) {
 
     Scaffold(
         containerColor = Navy,
+        bottomBar = {
+            TohaVpnCredit(
+                compact = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        },
         topBar = {
             TopAppBar(
                 title = { Text("TohaTV") },

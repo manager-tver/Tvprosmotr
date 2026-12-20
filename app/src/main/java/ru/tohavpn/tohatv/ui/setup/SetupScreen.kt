@@ -50,6 +50,7 @@ import ru.tohavpn.tohatv.data.EmptyPlaylistException
 import ru.tohavpn.tohatv.data.InvalidPlaylistUrlException
 import ru.tohavpn.tohatv.data.M3uParser
 import ru.tohavpn.tohatv.data.PlaylistFetchException
+import ru.tohavpn.tohatv.ui.branding.TohaVpnCredit
 import ru.tohavpn.tohatv.ui.theme.TextSecondary
 
 @Composable
@@ -105,7 +106,7 @@ fun SetupScreen(onLoaded: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Image(
-            painter = painterResource(R.mipmap.ic_launcher),
+            painter = painterResource(R.drawable.ic_logo_tv),
             contentDescription = "TohaTV",
             modifier = Modifier
                 .size(96.dp)
@@ -182,5 +183,7 @@ fun SetupScreen(onLoaded: () -> Unit) {
             color = TextSecondary,
             textAlign = TextAlign.Center,
         )
+        Spacer(Modifier.height(28.dp))
+        TohaVpnCredit()
     }
 }

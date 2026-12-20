@@ -25,3 +25,4 @@ keystore.properties
 .DS_Store
 app/release/
 app/debug/
+/branding/
