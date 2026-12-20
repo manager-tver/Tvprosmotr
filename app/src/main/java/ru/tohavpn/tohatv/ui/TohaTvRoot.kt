@@ -7,8 +7,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import ru.tohavpn.tohatv.TohaTvApp
-import ru.tohavpn.tohatv.ui.channels.ChannelListScreen
 import ru.tohavpn.tohatv.ui.setup.SetupScreen
+import ru.tohavpn.tohatv.ui.shell.MainShell
 
 @Composable
 fun TohaTvRoot() {
@@ -24,7 +24,7 @@ fun TohaTvRoot() {
     }
 
     if (hasPlaylist) {
-        ChannelListScreen(onChangePlaylist = { hasPlaylist = false })
+        MainShell(onChangePlaylist = { hasPlaylist = false })
     } else {
         SetupScreen(onLoaded = { hasPlaylist = true })
     }

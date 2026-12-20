@@ -91,6 +91,25 @@ class M3uParserTest {
     }
 
     @Test
+    fun extractsEpgUrlsFromHeader() {
+        val m3u = """
+            #EXTM3U url-tvg="http://epg.example/guide.xml.gz" x-tvg-url="https://epg.example/alt.xml" tvg-shift="0"
+            #EXTINF:-1 tvg-id="ch1" tvg-name="One",One
+            http://example.com/1.ts
+        """.trimIndent()
+        val result = M3uParser.parse(m3u)
+        assertEquals(listOf("http://epg.example/guide.xml.gz", "https://epg.example/alt.xml"), result.epgUrls)
+        assertEquals("One", result.channels[0].tvgName)
+        assertEquals("ch1", result.channels[0].tvgId)
+    }
+
+    @Test
+    fun extractsMultipleCommaSeparatedEpgUrls() {
+        val urls = M3uParser.extractEpgUrls("""#EXTM3U url-tvg="http://a.example/1.xml,http://b.example/2.xml.gz"""")
+        assertEquals(listOf("http://a.example/1.xml", "http://b.example/2.xml.gz"), urls)
+    }
+
+    @Test
     fun httpUrlCheck() {
         assertTrue(M3uParser.isHttpUrl("https://cdn.example/list.m3u"))
         assertTrue(M3uParser.isHttpUrl("HTTP://example.com/a"))

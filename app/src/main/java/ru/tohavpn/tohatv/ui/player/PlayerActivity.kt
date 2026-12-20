@@ -1,5 +1,6 @@
 package ru.tohavpn.tohatv.ui.player
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -14,8 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
 import androidx.compose.material.icons.outlined.StarBorder
@@ -31,7 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -47,6 +50,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import ru.tohavpn.tohatv.TohaTvApp
 import ru.tohavpn.tohatv.data.PlaybackSession
@@ -65,14 +69,7 @@ class PlayerActivity : ComponentActivity() {
         } catch (_: Throwable) {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        try {
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            WindowInsetsControllerCompat(window, window.decorView).apply {
-                hide(WindowInsetsCompat.Type.systemBars())
-                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-        } catch (_: Throwable) {
-        }
+        hideSystemBars()
 
         val channels = PlaybackSession.channels
         val start = PlaybackSession.startIndex.coerceIn(0, (channels.size - 1).coerceAtLeast(0))
@@ -111,11 +108,37 @@ class PlayerActivity : ComponentActivity() {
                     channels = channels,
                     startIndex = start,
                     player = exo,
+                    fillVideo = app.prefs.fillVideo,
+                    epgLine = { ch ->
+                        val n = app.epgRepository.forChannel(ch)
+                        n?.nowTitle ?: n?.nextTitle?.let { "далее: $it" }
+                    },
                     isFavorite = { app.favoritesStore.isFavorite(it) },
                     onToggleFavorite = { app.favoritesStore.toggle(it) },
                     onClose = { finish() },
                 )
             }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        hideSystemBars()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
+    }
+
+    private fun hideSystemBars() {
+        try {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                hide(WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        } catch (_: Throwable) {
         }
     }
 
@@ -142,6 +165,8 @@ private fun PlayerContent(
     channels: List<Channel>,
     startIndex: Int,
     player: ExoPlayer,
+    fillVideo: Boolean,
+    epgLine: (Channel) -> String?,
     isFavorite: (Channel) -> Boolean,
     onToggleFavorite: (Channel) -> Set<String>,
     onClose: () -> Unit,
@@ -149,6 +174,12 @@ private fun PlayerContent(
     var index by remember { mutableIntStateOf(startIndex) }
     var error by remember { mutableStateOf<String?>(null) }
     var favorite by remember { mutableStateOf(isFavorite(channels[startIndex])) }
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val resize = if (fillVideo) {
+        AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+    } else {
+        AspectRatioFrameLayout.RESIZE_MODE_FIT
+    }
 
     fun playAt(i: Int) {
         val ch = channels[i]
@@ -178,90 +209,109 @@ private fun PlayerContent(
     }
 
     val channel = channels[index]
-    Column(
+    val now = epgLine(channel)
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black),
     ) {
-        Row(
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    this.player = player
+                    useController = true
+                    controllerShowTimeoutMs = 4000
+                    controllerHideOnTouch = true
+                    setShowNextButton(false)
+                    setShowPreviousButton(false)
+                    setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                    setShutterBackgroundColor(android.graphics.Color.BLACK)
+                    resizeMode = resize
+                }
+            },
+            update = { view ->
+                view.resizeMode = resize
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        Column(
             modifier = Modifier
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent),
+                    ),
+                )
                 .padding(horizontal = 4.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onClose) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = "Назад", tint = Color.White)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    channel.name,
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    channel.group,
-                    color = Color.White.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            IconButton(
-                onClick = { playAt((index - 1 + channels.size) % channels.size) },
-                enabled = channels.size > 1,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.SkipPrevious, contentDescription = "Предыдущий", tint = Color.White)
-            }
-            IconButton(
-                onClick = { playAt((index + 1) % channels.size) },
-                enabled = channels.size > 1,
-            ) {
-                Icon(Icons.Outlined.SkipNext, contentDescription = "Следующий", tint = Color.White)
-            }
-            IconButton(
-                onClick = {
-                    onToggleFavorite(channel)
-                    favorite = !favorite
-                },
-            ) {
-                Icon(
-                    imageVector = if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                    contentDescription = "Избранное",
-                    tint = Color.White,
-                )
-            }
-        }
-        Box(modifier = Modifier.fillMaxSize()) {
-            AndroidView(
-                factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        this.player = player
-                        useController = true
-                        setShowNextButton(false)
-                        setShowPreviousButton(false)
-                        setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (error != null) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(24.dp)
-                        .background(Color(0xCC11192E), shape = MaterialTheme.shapes.medium)
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Outlined.ArrowBack, contentDescription = "Назад", tint = Color.White)
+                }
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        error!!,
+                        channel.name,
                         color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        now ?: channel.group,
+                        color = Color.White.copy(alpha = 0.8f),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = if (landscape) 1 else 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
+                IconButton(
+                    onClick = { playAt((index - 1 + channels.size) % channels.size) },
+                    enabled = channels.size > 1,
+                ) {
+                    Icon(Icons.Outlined.SkipPrevious, contentDescription = "Предыдущий", tint = Color.White)
+                }
+                IconButton(
+                    onClick = { playAt((index + 1) % channels.size) },
+                    enabled = channels.size > 1,
+                ) {
+                    Icon(Icons.Outlined.SkipNext, contentDescription = "Следующий", tint = Color.White)
+                }
+                IconButton(
+                    onClick = {
+                        onToggleFavorite(channel)
+                        favorite = !favorite
+                    },
+                ) {
+                    Icon(
+                        imageVector = if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                        contentDescription = "Избранное",
+                        tint = Color.White,
+                    )
+                }
+            }
+        }
+
+        if (error != null) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(24.dp)
+                    .background(Color(0xCC11192E), shape = MaterialTheme.shapes.medium)
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    error!!,
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
             }
         }
     }

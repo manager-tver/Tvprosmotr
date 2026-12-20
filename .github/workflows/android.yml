@@ -38,31 +38,31 @@ jobs:
       - name: Prepare artifact
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/*.apk dist/TohaTV-1.0.1-debug.apk
+          cp app/build/outputs/apk/debug/*.apk dist/TohaTV-1.0.2-debug.apk
           ls -la dist
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: TohaTV-apk
-          path: dist/TohaTV-1.0.1-debug.apk
+          path: dist/TohaTV-1.0.2-debug.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: TohaTV 1.0.1
+          tag_name: v1.0.2
+          name: TohaTV 1.0.2
           target_commitish: ${{ github.sha }}
-          files: dist/TohaTV-1.0.1-debug.apk
+          files: dist/TohaTV-1.0.2-debug.apk
           fail_on_unmatched_files: true
           body: |
-            Debug-сборка TohaTV 1.0.1 для Android-телефона.
+            Debug-сборка TohaTV 1.0.2 для Android-телефона.
 
-            Исправление: приложение открывается на телефоне (убран краш стартового экрана).
-            Иконка — буквы TV. Внутри приложения — логотип TohaVpn.
+            - Видео в горизонтали на весь экран
+            - Программа передач из url-tvg / XMLTV плейлиста
+            - Главный экран, каналы, избранное, настройки
+            - Логотип TohaVpn на главной
 
             Установка: скачайте APK, на телефоне разрешите установку из неизвестного источника.
-            Подпись — стандартный Android debug-ключ (keystore в репозитории нет).
-
             Ссылку на плейлист вводите только внутри приложения.

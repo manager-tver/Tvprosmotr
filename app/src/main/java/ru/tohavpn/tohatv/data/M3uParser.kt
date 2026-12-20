@@ -10,10 +10,14 @@ import java.net.URI
 object M3uParser {
 
     private val ATTR = Regex("""([\w-]+)\s*=\s*"([^"]*)"""")
+    private val EPG_ATTR = Regex(
+        """(?i)(?:url-tvg|x-tvg-url|tvg-url)\s*=\s*(?:"([^"]+)"|'([^']+)'|(\S+))""",
+    )
 
     data class Result(
         val channels: List<Channel>,
         val singleStream: Boolean,
+        val epgUrls: List<String> = emptyList(),
     )
 
     fun parse(content: String): Result {
@@ -22,6 +26,7 @@ object M3uParser {
             .replace("\r\n", "\n")
             .replace('\r', '\n')
         val lines = text.lines()
+        val epgUrls = extractEpgUrls(text)
 
         val hasExtInf = lines.any { it.trimStart().startsWith("#EXTINF", ignoreCase = true) }
         val isHls = lines.any { line ->
@@ -32,7 +37,7 @@ object M3uParser {
                 t.startsWith("#EXT-X-PLAYLIST-TYPE", ignoreCase = true)
         }
         if (isHls && !hasExtInf) {
-            return Result(channels = emptyList(), singleStream = true)
+            return Result(channels = emptyList(), singleStream = true, epgUrls = epgUrls)
         }
 
         val channels = ArrayList<Channel>()
@@ -79,6 +84,7 @@ object M3uParser {
                         group = group,
                         logoUrl = inf?.logo?.ifBlank { null },
                         tvgId = inf?.tvgId?.ifBlank { null },
+                        tvgName = inf?.tvgName?.ifBlank { null },
                         drmHint = drmHint,
                     )
                     pending = null
@@ -86,7 +92,18 @@ object M3uParser {
                 }
             }
         }
-        return Result(channels = channels, singleStream = false)
+        return Result(channels = channels, singleStream = false, epgUrls = epgUrls)
+    }
+
+    fun extractEpgUrls(content: String): List<String> {
+        val found = LinkedHashSet<String>()
+        for (match in EPG_ATTR.findAll(content)) {
+            val raw = match.groupValues[1].ifBlank {
+                match.groupValues[2].ifBlank { match.groupValues[3] }
+            }
+            raw.split(',', '|', ';').map { it.trim() }.filter { isHttpUrl(it) }.forEach { found += it }
+        }
+        return found.toList()
     }
 
     private data class Inf(
@@ -94,6 +111,7 @@ object M3uParser {
         val group: String?,
         val logo: String?,
         val tvgId: String?,
+        val tvgName: String?,
     )
 
     private fun parseExtInf(line: String): Inf {
@@ -120,6 +138,7 @@ object M3uParser {
             group = attrs["group-title"]?.trim(),
             logo = (attrs["tvg-logo"] ?: attrs["logo"])?.trim(),
             tvgId = attrs["tvg-id"]?.trim(),
+            tvgName = tvgName?.trim(),
         )
     }
 
